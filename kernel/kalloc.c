@@ -34,8 +34,8 @@ void
 freerange(void *pa_start, void *pa_end)
 {
   char *p;
-  p = (char*)PGROUNDUP((uint64)pa_start);
-  for(; p + PGSIZE <= (char*)pa_end; p += PGSIZE)
+  p = (char*)PGROUNDUP((uint64)pa_start); // 把 pa_start 往上對齊到 page boundary
+  for(; p + PGSIZE <= (char*)pa_end; p += PGSIZE) // 沒有初始化，因為初始化在前面已經做了
     kfree(p);
 }
 
@@ -52,12 +52,15 @@ kfree(void *pa)
     panic("kfree");
 
   // Fill with junk to catch dangling refs.
-  memset(pa, 1, PGSIZE);
+  memset(pa, 1, PGSIZE); // 把內容填成 1，讓舊指標都是垃圾數據
 
+  // pa 原本的型別是 void*，沒有 next
+  // 因為 free 了之後，pa 原本裡面的資料已經不重要
+  // 所以強制轉型成 run，這樣後續可以使用 r -> next
   r = (struct run*)pa;
 
   acquire(&kmem.lock);
-  r->next = kmem.freelist;
+  r->next = kmem.freelist; // stack：從頭部插入 free page
   kmem.freelist = r;
   release(&kmem.lock);
 }

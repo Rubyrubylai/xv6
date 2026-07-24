@@ -383,6 +383,8 @@ typedef uint64 *pagetable_t; // 512 PTEs
 #endif
 
 // shift a physical address to the right place for a PTE.
+// pa >> 12：拿掉低 12 bits offset，得到 PPN
+// << 10：把 PPN 放到 PTE 的 PPN 欄位位置，因為低 10 bits 是 flags
 #define PA2PTE(pa) ((((uint64)pa) >> 12) << 10)
 
 #define PTE2PA(pte) (((pte) >> 10) << 12)

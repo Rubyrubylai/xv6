@@ -57,7 +57,7 @@ exec(char *path, char **argv)
       continue;
     if(ph.memsz < ph.filesz)
       goto bad;
-    if(ph.vaddr + ph.memsz < ph.vaddr)
+    if(ph.vaddr + ph.memsz < ph.vaddr) // 加完後比原本小，表示 overflow
       goto bad;
     if(ph.vaddr % PGSIZE != 0)
       goto bad;

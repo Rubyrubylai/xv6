@@ -93,15 +93,15 @@ kvminithart()
 //   12..20 -- 9 bits of level-0 index.
 //    0..11 -- 12 bits of byte offset within the page.
 pte_t *
-walk(pagetable_t pagetable, uint64 va, int alloc)
+walk(pagetable_t pagetable, uint64 va, int alloc) // alloc：決定中間缺 page table page 時，要不要配置新的
 {
   if(va >= MAXVA)
     panic("walk");
 
   for(int level = 2; level > 0; level--) {
-    pte_t *pte = &pagetable[PX(level, va)];
-    if(*pte & PTE_V) {
-      pagetable = (pagetable_t)PTE2PA(*pte);
+    pte_t *pte = &pagetable[PX(level, va)]; // 從目前這一層，找出 va 對應的 PTE 的地址
+    if(*pte & PTE_V) { // 如果 valid，代表它已經指向下一層 page table
+      pagetable = (pagetable_t)PTE2PA(*pte); // 往下走下一層 page table
 #ifdef LAB_PGTBL
       if(PTE_LEAF(*pte)) {
         return pte;
@@ -174,10 +174,15 @@ mappages(pagetable_t pagetable, uint64 va, uint64 size, uint64 pa, int perm)
   a = va;
   last = va + size - PGSIZE;
   for(;;){
-    if((pte = walk(pagetable, a, 1)) == 0)
+    if((pte = walk(pagetable, a, 1)) == 0) // 找 virtual address a 對應的 PTE 的位置
       return -1;
     if(*pte & PTE_V)
       panic("mappages: remap");
+    // PTE 紀錄：
+    // 1. 這個 virtual page 要對應到哪個 physical page
+    // 2. 這個 mapping 有什麼權限
+    // 3. 這個 mapping 是否有效
+    // 把 PTE 改成由 pa 轉換來的 PPN 欄位 + 權限 flags + valid bit
     *pte = PA2PTE(pa) | perm | PTE_V;
     if(a == last)
       break;
