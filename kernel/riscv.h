@@ -393,7 +393,7 @@ typedef uint64 *pagetable_t; // 512 PTEs
 
 // extract the three 9-bit page table indices from a virtual address.
 #define PXMASK          0x1FF // 9 bits
-#define PXSHIFT(level)  (PGSHIFT+(9*(level)))
+#define PXSHIFT(level)  (PGSHIFT+(9*(level))) // 告訴你這一層 index 應該放在 VA 的哪個 bit 位置
 #define PX(level, va) ((((uint64) (va)) >> PXSHIFT(level)) & PXMASK)
 
 // one beyond the highest possible virtual address.

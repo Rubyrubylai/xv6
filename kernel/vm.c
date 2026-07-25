@@ -306,12 +306,12 @@ uvmdealloc(pagetable_t pagetable, uint64 oldsz, uint64 newsz)
 // Recursively free page-table pages.
 // All leaf mappings must already have been removed.
 void
-freewalk(pagetable_t pagetable)
+freewalk(pagetable_t pagetable) // 釋放剩下的 page table pages，leaf page 已在 uvmunmap 處理
 {
   // there are 2^9 = 512 PTEs in a page table.
   for(int i = 0; i < 512; i++){
     pte_t pte = pagetable[i];
-    if((pte & PTE_V) && (pte & (PTE_R|PTE_W|PTE_X)) == 0){
+    if((pte & PTE_V) && (pte & (PTE_R|PTE_W|PTE_X)) == 0){ // valid 且沒有 R/W/X bits，指向下一層 page table
       // this PTE points to a lower-level page table.
       uint64 child = PTE2PA(pte);
       freewalk((pagetable_t)child);
@@ -493,9 +493,40 @@ copyinstr(pagetable_t pagetable, char *dst, uint64 srcva, uint64 max)
 
 
 #ifdef LAB_PGTBL
+static uint64
+vabase(uint64 va) // 要補齊高位址
+{
+  // RISC-V Sv39 規格規定的 canonical address：bit 63..39 必須全部等於 bit 38
+  // bit 38 = 0 -> bit 63..39 補 0
+  // bit 38 = 1 -> bit 63..39 補 1
+  if(va & (1L << 38))
+    va |= ~((1L << 39) - 1); // 1 往左移 39 bits。減一之後，低 39 bits 全部是 1。將 bit 做反轉 -> 高位 bit 63..39 是 1，低位 bit 38..0 是 0
+  return va;
+}
+
+void pteprint(pagetable_t pagetable, int level, uint64 va_prefix) {
+  // there are 2^9 = 512 PTEs in a page table.
+  for(int i = 0; i < 512; i++){
+    pte_t pte = pagetable[i]; // pagetable 本身是一個 address，可以想成是 *(pagetable + i)
+    if(pte & PTE_V){
+      for(int j = level; j <= 2; j++){
+        printf(" ..");
+      }
+
+      uint64 pa = PTE2PA(pte); // 下一層 page table 的 physical address
+      uint64 va = va_prefix | ((uint64)i << PXSHIFT(level)); // 目前這個 PTE 對應 range 的 base va
+      printf("%p: pte %p pa %p\n", (uint64*)vabase(va), (uint64*)pte, (uint64*)pa); // %p 是拿來印指標的格式，(uint64*) 代表把整數強制轉成 pointer
+
+      if ((pte & (PTE_R|PTE_W|PTE_X)) == 0)
+        pteprint((pagetable_t)pa, level-1, va);
+    }
+  }
+}
+
 void
 vmprint(pagetable_t pagetable) {
-  // your code here
+  printf("page table %p\n", pagetable);
+  pteprint(pagetable, 2, 0);
 }
 #endif
 
