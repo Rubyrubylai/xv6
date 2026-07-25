@@ -1,0 +1,18 @@
+{
+  "configurations": [
+    {
+      "name": "xv6-pgtbl",
+      "includePath": [
+        "${workspaceFolder}"
+      ],
+      "defines": [
+        "LAB_PGTBL",
+        "SOL_PGTBL"
+      ],
+      "compilerPath": "/usr/bin/clang",
+      "cStandard": "c11",
+      "intelliSenseMode": "macos-clang-arm64"
+    }
+  ],
+  "version": 4
+}
