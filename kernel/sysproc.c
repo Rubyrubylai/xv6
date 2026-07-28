@@ -93,3 +93,31 @@ sys_uptime(void)
   release(&tickslock);
   return xticks;
 }
+
+
+uint64
+sys_sigalarm(void) {
+  int interval;
+  uint64 handler;
+  struct proc *p = myproc();
+
+  argint(0, &interval);
+  argaddr(1, &handler);
+
+  p->alarm_interval = interval;
+  p->alarm_handler = handler;
+  p->alarm_ticks = 0;
+
+  return 0;
+}
+
+uint64
+sys_sigreturn(void) {
+  struct proc *p = myproc();
+  uint64 a0 = p->alarm_trapframe.a0;
+
+  *(p->trapframe) = p->alarm_trapframe;
+  p->alarm_active = 0;
+
+  return a0; // syscall 裡有 p->trapframe->a0 = syscalls[num]()，因此會設為這個 syscall 的回傳值
+}

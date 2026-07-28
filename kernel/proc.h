@@ -99,9 +99,16 @@ struct proc {
   uint64 kstack;               // Virtual address of kernel stack
   uint64 sz;                   // Size of process memory (bytes)
   pagetable_t pagetable;       // User page table
-  struct trapframe *trapframe; // data page for trampoline.S
+  struct trapframe *trapframe; // data page for trampoline.S，儲存 trapframe 的記憶體位址
   struct context context;      // swtch() here to run process
   struct file *ofile[NOFILE];  // Open files
   struct inode *cwd;           // Current directory
   char name[16];               // Process name (debugging)
+
+  // alarm
+  int alarm_interval;
+  int alarm_ticks;
+  int alarm_active; // 避免 handler 重入
+  uint64 alarm_handler;
+  struct trapframe alarm_trapframe; // 如果用 pointer，就要在 allocproc() 時配置一塊記憶體
 };

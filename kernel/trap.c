@@ -77,8 +77,19 @@ usertrap(void)
     exit(-1);
 
   // give up the CPU if this is a timer interrupt.
-  if(which_dev == 2)
+  if(which_dev == 2) {
+    if (p->alarm_interval > 0 && p->alarm_active == 0) {
+      p->alarm_ticks += 1;
+
+      if (p->alarm_ticks >= p->alarm_interval) {
+        p->alarm_ticks = 0;
+        p->alarm_active = 1;
+        p->alarm_trapframe = *(p->trapframe); // 保存被打斷前的 user registers
+        p->trapframe->epc = p->alarm_handler; // 下次回到 user mode 時，改去執行 handler
+      }
+    }
     yield();
+  }
 
   usertrapret();
 }
