@@ -1,0 +1,46 @@
+1. The registers that contain function arguments are a0 through a7. In main's call to printf, the value 13 is in register a2.
+
+2. There is no actual call to f in the assembly code for main. The compiler inlined f and computed f(8)+1 directly as 12, which is loaded into a1.
+
+   There is also no actual call to g. The compiler inlined g into f, and then optimized the result further in main.
+
+3. The function printf is located at address 0x6e2.
+
+4. Just after the jal to printf in main, the value in ra is 0x3c. This is the address of the instruction immediately after the call to printf.
+
+5. The code:
+
+     unsigned int i = 0x00646c72;
+     printf("H%x Wo%s", 57616, (char *) &i);
+
+   prints:
+
+     He110 World
+
+   57616 in hexadecimal is e110, so "H%x" prints "He110".
+
+   The integer i is 0x00646c72. On little-endian RISC-V, its bytes are stored in memory as:
+
+     72 6c 64 00
+
+   These bytes correspond to the ASCII string "rld", followed by a null byte. Therefore "Wo%s" prints "World".
+
+   If RISC-V were big-endian, i should be set to:
+
+     0x726c6400
+
+   This would store the bytes in memory as:
+
+     72 6c 64 00
+
+   so the output would still be "He110 World".
+
+   The value 57616 would not need to change, because printing it with %x does not depend on endianness.
+
+6. For:
+
+     printf("x=%d y=%d", 3);
+
+   the value printed after y= is unpredictable. It is not a specific value.
+
+   This happens because the format string has two %d specifiers, so printf expects two integer arguments, but only one integer argument is provided. The first %d uses the argument 3. The second %d reads whatever value happens to be in the next argument slot/register, so the result is undefined behavior.
