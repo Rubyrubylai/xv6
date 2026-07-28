@@ -6,7 +6,7 @@
 # exec(init, argv)
 .globl start
 start:
-        la a0, init
+        la a0, init # a0 會放字串 "/init" 的位址（la：load address）
         la a1, argv
         li a7, SYS_exec
         ecall

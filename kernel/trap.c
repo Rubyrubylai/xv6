@@ -58,7 +58,7 @@ usertrap(void)
 
     // sepc points to the ecall instruction,
     // but we want to return to the next instruction.
-    p->trapframe->epc += 4;
+    p->trapframe->epc += 4; // 在 ecall 的下一條指令恢復 user process（ecall 指令是 4 bytes）
 
     // an interrupt will change sepc, scause, and sstatus,
     // so enable only now that we're done with those registers.
@@ -126,7 +126,7 @@ usertrapret(void)
   // switches to the user page table, restores user registers,
   // and switches to user mode with sret.
   uint64 trampoline_userret = TRAMPOLINE + (userret - trampoline);
-  ((void (*)(uint64))trampoline_userret)(satp);
+  ((void (*)(uint64))trampoline_userret)(satp); // 把 TRAPFRAME 當成第一個參數傳給 userret，第一個參數 a0 = TRAPFRAME，第二個參數 a1 = satp
 }
 
 // interrupts and exceptions from kernel code go here via kernelvec,
@@ -141,7 +141,7 @@ kerneltrap()
   
   if((sstatus & SSTATUS_SPP) == 0)
     panic("kerneltrap: not from supervisor mode");
-  if(intr_get() != 0)
+  if(intr_get() != 0) // 進入 kernel trap handler 時，interrupt 應該已經被關掉
     panic("kerneltrap: interrupts enabled");
 
   if((which_dev = devintr()) == 0){
@@ -151,7 +151,7 @@ kerneltrap()
   }
 
   // give up the CPU if this is a timer interrupt.
-  if(which_dev == 2 && myproc() != 0)
+  if(which_dev == 2 && myproc() != 0) // 目前 process 主動讓出 CPU，讓 scheduler 有機會切換到其他 process
     yield();
 
   // the yield() may have caused some traps to occur,
