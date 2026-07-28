@@ -162,6 +162,7 @@ printf(char *fmt, ...)
 void
 panic(char *s)
 {
+  backtrace();
   pr.locking = 0;
   printf("panic: ");
   printf("%s\n", s);
@@ -175,4 +176,18 @@ printfinit(void)
 {
   initlock(&pr.lock, "pr");
   pr.locking = 1;
+}
+
+void backtrace(void)
+{
+  uint64 fp = r_fp();
+  uint64 bottom = PGROUNDDOWN(fp);
+  uint64 top = PGROUNDUP(fp);
+
+  printf("backtrace:\n");
+  while (fp > bottom && fp < top) { // 同一條 call chain 的 stack frames 都在同一個 page 裡
+    uint64 ra = *(uint64 *)(fp - 8); // 去 fp - 8 這個記憶體地址，讀 8 bytes
+    printf("%p\n", (void *)ra);
+    fp = *(uint64 *)(fp - 16); // 跳到上一層 frame
+  }
 }
