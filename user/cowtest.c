@@ -12,19 +12,19 @@
 void
 simpletest()
 {
-  uint64 phys_size = PHYSTOP - KERNBASE;
+  uint64 phys_size = PHYSTOP - KERNBASE; // 整個實體記憶體大小
   int sz = (phys_size / 3) * 2;
 
   printf("simple: ");
   
   char *p = sbrk(sz);
-  if(p == (char*)0xffffffffffffffffL){
+  if(p == (char*)0xffffffffffffffffL){ // 超過 xv6 user address space 合法範圍
     printf("sbrk(%d) failed\n", sz);
     exit(-1);
   }
 
-  for(char *q = p; q < p + sz; q += 4096){
-    *(int*)q = getpid();
+  for(char *q = p; q < p + sz; q += 4096){ // q 是指向那一頁開頭的 pointer
+    *(int*)q = getpid(); // 從 char* 轉型成 int*，到那個地址寫入一個 int
   }
 
   int pid = fork();
@@ -77,7 +77,7 @@ threetest()
       exit(-1);
     }
     if(pid2 == 0){
-      for(char *q = p; q < p + (sz/5)*4; q += 4096){
+      for(char *q = p; q < p + (sz/5)*4; q += 4096){ // 每隔 4096 bytes，也就是每一頁，寫一次 pid
         *(int*)q = getpid();
       }
       for(char *q = p; q < p + (sz/5)*4; q += 4096){
