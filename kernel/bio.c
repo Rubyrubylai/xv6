@@ -25,12 +25,12 @@
 
 struct {
   struct spinlock lock;
-  struct buf buf[NBUF];
+  struct buf buf[NBUF]; // 一次準備好固定數量的 buffer。kernel 開機時就有 NBUF 個 struct buf 空間，不需要之後一直 malloc/free
 
   // Linked list of all buffers, through prev/next.
   // Sorted by how recently the buffer was used.
   // head.next is most recent, head.prev is least.
-  struct buf head;
+  struct buf head; // 記錄使用順序
 } bcache;
 
 void
@@ -75,10 +75,10 @@ bget(uint dev, uint blockno)
   // Not cached.
   // Recycle the least recently used (LRU) unused buffer.
   for(b = bcache.head.prev; b != &bcache.head; b = b->prev){
-    if(b->refcnt == 0) {
+    if(b->refcnt == 0) { // 找一個沒人在用的 buffer
       b->dev = dev;
       b->blockno = blockno;
-      b->valid = 0;
+      b->valid = 0; // buffer 現在雖然被指定成 blockno，但裡面的 data 還不是正確內容，之後 bread() 必須從 disk 讀進來
       b->refcnt = 1;
       release(&bcache.lock);
       acquiresleep(&b->lock);
@@ -90,7 +90,7 @@ bget(uint dev, uint blockno)
 
 // Return a locked buf with the contents of the indicated block.
 struct buf*
-bread(uint dev, uint blockno)
+bread(uint dev, uint blockno) // 從 buffer cache 中找到 block 的緩存
 {
   struct buf *b;
 
@@ -123,11 +123,11 @@ brelse(struct buf *b)
 
   acquire(&bcache.lock);
   b->refcnt--;
-  if (b->refcnt == 0) {
+  if (b->refcnt == 0) { // 沒有人持有這個 buffer，把 b 移到 linked list 最前面
     // no one is waiting for it.
     b->next->prev = b->prev;
     b->prev->next = b->next;
-    b->next = bcache.head.next;
+    b->next = bcache.head.next; // 把 b 插到 head 後面
     b->prev = &bcache.head;
     bcache.head.next->prev = b;
     bcache.head.next = b;
