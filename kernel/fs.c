@@ -196,7 +196,7 @@ static struct inode* iget(uint dev, uint inum);
 // Returns an unlocked but allocated and referenced inode,
 // or NULL if there is no free inode.
 struct inode*
-ialloc(uint dev, short type)
+ialloc(uint dev, short type) // 為文件分配 inode
 {
   int inum;
   struct buf *bp;
@@ -207,7 +207,7 @@ ialloc(uint dev, short type)
     dip = (struct dinode*)bp->data + inum%IPB;
     if(dip->type == 0){  // a free inode
       memset(dip, 0, sizeof(*dip));
-      dip->type = type;
+      dip->type = type; // 設定 inode 類型
       log_write(bp);   // mark it allocated on the disk
       brelse(bp);
       return iget(dev, inum);
