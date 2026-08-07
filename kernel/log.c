@@ -66,7 +66,7 @@ initlog(int dev, struct superblock *sb)
 
 // Copy committed blocks from log to their home location
 static void
-install_trans(int recovering)
+install_trans(int recovering) // 把成立的修改搬回 filesystem 原本位置
 {
   int tail;
 
@@ -109,7 +109,7 @@ write_head(void)
   for (i = 0; i < log.lh.n; i++) {
     hb->block[i] = log.lh.block[i];
   }
-  bwrite(buf);
+  bwrite(buf); // 寫到 磁碟上的 log header block
   brelse(buf);
 }
 
@@ -131,6 +131,9 @@ begin_op(void)
     if(log.committing){
       sleep(&log, &log.lock);
     } else if(log.lh.n + (log.outstanding+1)*MAXOPBLOCKS > LOGSIZE){
+      // log.lh.n：目前 transaction 已經記錄了幾個不同的 disk block
+      // log.outstanding：現在有幾個 filesystem system call 已經進入 begin_op()，但還沒 end_op()
+
       // this op might exhaust log space; wait for commit.
       sleep(&log, &log.lock);
     } else {
@@ -212,7 +215,7 @@ commit()
 //   log_write(bp)
 //   brelse(bp)
 void
-log_write(struct buf *b)
+log_write(struct buf *b) // 記錄哪些 block 被改了（真正資料還在 buffer cache 中），pin 住 buffer，等 commit 時再安全寫入
 {
   int i;
 
