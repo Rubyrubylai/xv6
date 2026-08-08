@@ -94,10 +94,10 @@ bfree(int dev, uint b)
   struct buf *bp;
   int bi, m;
 
-  bp = bread(dev, BBLOCK(b, sb));
-  bi = b % BPB;
-  m = 1 << (bi % 8);
-  if((bp->data[bi/8] & m) == 0)
+  bp = bread(dev, BBLOCK(b, sb)); // block b 的使用狀態記在哪一個 bitmap block 裡
+  bi = b % BPB; // 在那個 bitmap block 裡，block b 對應第幾個 bit
+  m = 1 << (bi % 8); // block b 在某個 byte 裡是哪一個 bit
+  if((bp->data[bi/8] & m) == 0) // block b 在 bitmap block 的哪一個 byte
     panic("freeing free block");
   bp->data[bi/8] &= ~m;
   log_write(bp);
