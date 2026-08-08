@@ -652,9 +652,9 @@ either_copyout(int user_dst, uint64 dst, void *src, uint64 len)
 {
   struct proc *p = myproc();
   if(user_dst){
-    return copyout(p->pagetable, dst, src, len);
+    return copyout(p->pagetable, dst, src, len); // kernel 寫到 user virtual address
   } else {
-    memmove((char *)dst, src, len);
+    memmove((char *)dst, src, len); // kernel 寫到 kernel address
     return 0;
   }
 }

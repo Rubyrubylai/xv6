@@ -338,7 +338,7 @@ iput(struct inode *ip)
 {
   acquire(&itable.lock);
 
-  if(ip->ref == 1 && ip->valid && ip->nlink == 0){
+  if(ip->ref == 1 && ip->valid && ip->nlink == 0){ // inode 已經沒有 link，也沒有其他 reference
     // inode has no links and no other references: truncate and free.
 
     // ip->ref == 1 means no other process can have ip locked,
@@ -347,9 +347,9 @@ iput(struct inode *ip)
 
     release(&itable.lock);
 
-    itrunc(ip);
+    itrunc(ip); // 釋放檔案資料 blocks
     ip->type = 0;
-    iupdate(ip);
+    iupdate(ip); // 寫回磁碟
     ip->valid = 0;
 
     releasesleep(&ip->lock);
@@ -565,7 +565,7 @@ dirlookup(struct inode *dp, char *name, uint *poff)
     if(namecmp(name, de.name) == 0){
       // entry matches path element
       if(poff)
-        *poff = off;
+        *poff = off; // 回傳這個 directory entry 在目錄檔案裡的 byte offset
       inum = de.inum;
       return iget(dp->dev, inum);
     }
@@ -664,7 +664,7 @@ namex(char *path, int nameiparent, char *name)
       iunlockput(ip);
       return 0;
     }
-    if(nameiparent && *path == '\0'){
+    if(nameiparent && *path == '\0'){ // 最後一段，後面沒有更多路徑
       // Stop one level early.
       iunlock(ip);
       return ip;
